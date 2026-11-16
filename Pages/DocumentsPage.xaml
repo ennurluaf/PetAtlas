@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PetAtlas.Pages"
+             xmlns:models="clr-namespace:PetAtlas.Models"
+             xmlns:controls="clr-namespace:PetAtlas.Controls"
+             x:Class="PetAtlas.Pages.DocumentsPage"
+             x:DataType="local:DocumentsPage"
+             Title="Documents"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <!-- A Grid instead of a ScrollView: the CollectionView scrolls by itself,
+         and putting it inside a ScrollView breaks its scrolling. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16" Padding="20,40,20,0">
+
+        <!-- Offline banner + Title + Add -->
+        <VerticalStackLayout Spacing="16">
+            <controls:SyncBanner />
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Documents" Style="{StaticResource PageTitle}" />
+                    <Label Text="{Binding SummaryText}" Style="{StaticResource Muted}" FontSize="15" />
+                </VerticalStackLayout>
+                <Button Grid.Column="1"
+                        Text="Add"
+                        Style="{StaticResource SmallButton}"
+                        VerticalOptions="Center"
+                        Clicked="OnAddClicked" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <!-- Search -->
+        <Border Grid.Row="1" Style="{StaticResource Field}" StrokeShape="RoundRectangle 14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <Label Text="⌕"
+                       FontSize="22"
+                       VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                <Entry Grid.Column="1"
+                       Placeholder="Search by file name"
+                       FontSize="15"
+                       ClearButtonVisibility="WhileEditing"
+                       ReturnType="Search"
+                       BackgroundColor="Transparent"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                       TextChanged="OnSearchTextChanged" />
+            </Grid>
+        </Border>
+
+        <!-- Filter chips: created in DocumentsPage.xaml.cs -->
+        <ScrollView Grid.Row="2" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout x:Name="FilterBar" Spacing="8" />
+        </ScrollView>
+
+        <!-- Documents, grouped by when they were last opened. Pull down to sync now. -->
+        <RefreshView Grid.Row="3" x:Name="Refresher" Refreshing="OnRefreshing">
+        <CollectionView ItemsSource="{Binding Groups}"
+                        IsGrouped="True"
+                        SelectionMode="None">
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="0,24" Spacing="4">
+                    <Label Text="No documents here" Style="{StaticResource Heading}" />
+                    <Label Text="Tap Add to write a note or import a file, or try a different search."
+                           Style="{StaticResource Muted}"
+                           FontSize="15" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="models:DocumentGroup">
+                    <Label Text="{Binding Name}"
+                           Style="{StaticResource FieldLabel}"
+                           Padding="2,12,0,8" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:RecentDocument">
+                    <!-- Swipe left to reveal Delete -->
+                    <SwipeView Margin="0,0,0,8" BackgroundColor="Transparent">
+                        <SwipeView.RightItems>
+                            <SwipeItems>
+                                <SwipeItemView Invoked="OnSwipeDeleteInvoked" CommandParameter="{Binding .}">
+                                    <Border Margin="8,0,0,0"
+                                            WidthRequest="96"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 16"
+                                            BackgroundColor="{StaticResource CategoryHealth}">
+                                        <Label Text="Delete"
+                                               FontFamily="OpenSansSemibold"
+                                               FontSize="14"
+                                               TextColor="White"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center" />
+                                    </Border>
+                                </SwipeItemView>
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+
+                        <Border Style="{StaticResource Card}" Padding="12">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnDocumentTapped" CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+
+                            <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="12">
+                                <!-- file type badge -->
+                                <Border WidthRequest="44" HeightRequest="44"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        BackgroundColor="{Binding BadgeSoft}">
+                                    <Label Text="{Binding Extension}"
+                                           FontFamily="OpenSansSemibold"
+                                           FontSize="11"
+                                           TextColor="{Binding BadgeColor}"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
+                                </Border>
+
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="{Binding DisplayName}"
+                                           Style="{StaticResource Body}"
+                                           FontFamily="OpenSansSemibold"
+                                           LineBreakMode="MiddleTruncation" />
+                                    <Label Text="{Binding SizeText}" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+
+                                <Label Grid.Column="2"
+                                       Text="{Binding OpenedText}"
+                                       Style="{StaticResource Muted}"
+                                       VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.Footer>
+                <Label Text="Swipe a document to the left to delete it."
+                       Style="{StaticResource Muted}"
+                       HorizontalTextAlignment="Center"
+                       Padding="0,8,0,24" />
+            </CollectionView.Footer>
+        </CollectionView>
+        </RefreshView>
+
+    </Grid>
+
+</ContentPage>

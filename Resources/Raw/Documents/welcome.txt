@@ -1,0 +1,10 @@
+Welcome to your documents
+
+This is a real text file stored on your phone. You can:
+
+- Edit it right here and tap Save (it also saves when you go back)
+- Share it with the Share button
+- Delete it with the Delete button, or by swiping it left in Documents
+
+Tap Add on the Dashboard or in Documents to write a new note
+or to import any file from your phone, like a PDF or a photo.

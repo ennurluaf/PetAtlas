@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
+
+    <!--
+        HOW LIGHT/DARK WORKS
+        A Color resource can only hold one value, so every themed color comes in a pair
+        (...Light / ...Dark). Pick between them with AppThemeBinding, e.g.:
+        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+
+        Do NOT delete the template keys (Primary, Secondary, Gray100, Magenta, ...):
+        Styles.xaml uses them, and a missing key crashes the app at startup.
+    -->
+
+    <!-- Brand: deep teal, with an ocean blue as partner -->
+    <Color x:Key="Primary">#0B6E69</Color>
+    <!-- brand color in light mode -->
+    <Color x:Key="PrimaryDark">#4FD1C1</Color>
+    <!-- brand color in dark mode (brighter, so it reads on dark) -->
+    <Color x:Key="PrimaryDarkText">#062522</Color>
+    <!-- text on top of PrimaryDark (e.g. buttons in dark mode) -->
+    <Color x:Key="PrimaryContainerDark">#11524E</Color>
+    <!-- large filled brand areas in dark mode -->
+    <Color x:Key="Secondary">#D3EFEC</Color>
+    <Color x:Key="SecondaryDarkText">#A7E3DC</Color>
+    <Color x:Key="Tertiary">#1F5F8B</Color>
+    <Color x:Key="TertiaryDark">#7CB9E3</Color>
+
+    <!-- White overlays for text/pills on top of a filled brand area (#AARRGGBB) -->
+    <Color x:Key="OnPrimaryMuted">#D9FFFFFF</Color>
+    <!-- 85% white -->
+    <Color x:Key="OnPrimarySoft">#2EFFFFFF</Color>
+    <!-- 18% white -->
+
+    <!-- Surfaces -->
+    <Color x:Key="BackgroundLight">#EEF4F3</Color>
+    <!-- page background -->
+    <Color x:Key="BackgroundDark">#0E1A1C</Color>
+    <Color x:Key="SurfaceLight">#FFFFFF</Color>
+    <!-- cards, tab bar -->
+    <Color x:Key="SurfaceDark">#152527</Color>
+    <Color x:Key="OutlineLight">#D6E3E1</Color>
+    <!-- borders, dividers -->
+    <Color x:Key="OutlineDark">#24383B</Color>
+
+    <!-- Text -->
+    <Color x:Key="TextPrimaryLight">#102322</Color>
+    <Color x:Key="TextPrimaryDark">#E3EEEC</Color>
+    <Color x:Key="TextSecondaryLight">#56696A</Color>
+    <Color x:Key="TextSecondaryDark">#8FA5A5</Color>
+
+    <!-- Offline / sync banner (Controls/SyncBanner.xaml) -->
+    <Color x:Key="BannerLight">#FFF1D6</Color>
+    <Color x:Key="BannerDark">#3A2C12</Color>
+    <Color x:Key="BannerTextLight">#6B4500</Color>
+    <Color x:Key="BannerTextDark">#F5D38A</Color>
+
+    <!-- Event categories (mid-tones: readable in both themes) -->
+    <Color x:Key="CategoryHealth">#D64550</Color>
+    <Color x:Key="CategoryPersonal">#C27C0E</Color>
+    <Color x:Key="CategoryWork">#2F6FD6</Color>
+    <Color x:Key="CategorySocial">#2E9A5C</Color>
+
+    <!-- Document types -->
+    <Color x:Key="DocPdf">#D64550</Color>
+    <Color x:Key="DocText">#2F6FD6</Color>
+    <Color x:Key="DocSheet">#2E9A5C</Color>
+    <Color x:Key="DocImage">#C27C0E</Color>
+    <Color x:Key="DocOther">#6E7F80</Color>
+
+    <!-- Template neutrals (kept because Styles.xaml uses them) -->
+    <Color x:Key="White">White</Color>
+    <Color x:Key="Black">Black</Color>
+    <Color x:Key="Magenta">#D600AA</Color>
+    <Color x:Key="MidnightBlue">#0E2F3A</Color>
+    <Color x:Key="OffBlack">#0E1A1C</Color>
+    <!-- same as BackgroundDark, so untouched styles match -->
+
+    <Color x:Key="Gray100">#E1E7E6</Color>
+    <Color x:Key="Gray200">#C6CFCE</Color>
+    <Color x:Key="Gray300">#AAB5B4</Color>
+    <Color x:Key="Gray400">#8E9A99</Color>
+    <Color x:Key="Gray500">#6B7877</Color>
+    <Color x:Key="Gray600">#3E4948</Color>
+    <Color x:Key="Gray900">#1C2526</Color>
+    <Color x:Key="Gray950">#121819</Color>
+
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
+    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
+    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
+    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+
+    <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
+    <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>
+    <SolidColorBrush x:Key="Gray300Brush" Color="{StaticResource Gray300}"/>
+    <SolidColorBrush x:Key="Gray400Brush" Color="{StaticResource Gray400}"/>
+    <SolidColorBrush x:Key="Gray500Brush" Color="{StaticResource Gray500}"/>
+    <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
+    <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
+    <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+</ResourceDictionary>

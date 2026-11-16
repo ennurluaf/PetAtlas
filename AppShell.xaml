@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell x:Class="PetAtlas.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:PetAtlas"
+    xmlns:pages="clr-namespace:PetAtlas.Pages"
+    Title="PetAtlas">
+
+    <TabBar>
+        <Tab Title="Dashboard" Icon="dashboard.png">
+            <ShellContent Title="Dashboard" Route="MainPage"
+                ContentTemplate="{DataTemplate pages:MainPage}" />
+        </Tab>
+        <Tab Title="Calendar" Icon="calendar.png">
+            <ShellContent Title="Calendar" Route="Calendar"
+                ContentTemplate="{DataTemplate pages:CalendarPage}" />
+        </Tab>
+        <Tab Title="Documents" Icon="google_docs.png">
+            <ShellContent Title="Documents" Route="Documents"
+                ContentTemplate="{DataTemplate pages:DocumentsPage}" />
+        </Tab>
+        <Tab Title="My Profile" Icon="user.png">
+            <ShellContent Title="My Profile" Route="Profile"
+                ContentTemplate="{DataTemplate pages:ProfilePage}" />
+        </Tab>
+    </TabBar>
+</Shell>

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PetAtlas.Pages"
+             xmlns:models="clr-namespace:PetAtlas.Models"
+             xmlns:controls="clr-namespace:PetAtlas.Controls"
+             x:Class="PetAtlas.Pages.CalendarPage"
+             x:DataType="local:CalendarPage"
+             Title="Calendar"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <!-- Pull down to sync now -->
+    <RefreshView x:Name="Refresher" Refreshing="OnRefreshing">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,40,20,32" Spacing="24">
+
+            <!-- "Offline – showing data from ..." / "3 changes waiting to sync" -->
+            <controls:SyncBanner />
+
+            <!-- Month header -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <VerticalStackLayout VerticalOptions="Center">
+                    <Label Text="{Binding MonthTitle}" Style="{StaticResource Heading}" FontSize="28" />
+                    <Label Text="{Binding YearText}" Style="{StaticResource Muted}" FontSize="15" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Text="Today"
+                        Style="{StaticResource PillButton}"
+                        IsVisible="{Binding IsAwayFromToday}"
+                        Clicked="OnTodayClicked" />
+                <Button Grid.Column="2"
+                        Text="‹"
+                        Style="{StaticResource ArrowButton}"
+                        SemanticProperties.Description="Previous month"
+                        Clicked="OnPreviousMonthClicked" />
+                <Button Grid.Column="3"
+                        Text="›"
+                        Style="{StaticResource ArrowButton}"
+                        SemanticProperties.Description="Next month"
+                        Clicked="OnNextMonthClicked" />
+            </Grid>
+
+            <!-- Month grid: the day cells are created in CalendarPage.xaml.cs -->
+            <Border StrokeThickness="1"
+                    Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="8,14,8,10"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid x:Name="WeekdayHeader" ColumnDefinitions="*,*,*,*,*,*,*" />
+                    <Grid x:Name="MonthGrid" ColumnDefinitions="*,*,*,*,*,*,*" RowSpacing="4" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="+ Add event"
+                    Style="{StaticResource SmallButton}"
+                    HorizontalOptions="End"
+                    Clicked="OnAddEventClicked" />
+
+            <!-- Events on the selected day -->
+            <VerticalStackLayout Spacing="12">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="{Binding SelectedDayTitle}" Style="{StaticResource Heading}" FontSize="20" />
+                    <Label Text="{Binding SelectedDaySummary}" Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding SelectedDayEvents}">
+                    <BindableLayout.EmptyView>
+                        <Label Style="{StaticResource Muted}"
+                               FontSize="15"
+                               Text="Nothing planned on this day. Pick a day with a dot to see its events." />
+                    </BindableLayout.EmptyView>
+
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:DashboardEvent">
+                            <Border StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource OutlineLight}, Dark={StaticResource OutlineDark}}"
+                                    StrokeShape="RoundRectangle 16"
+                                    Padding="14"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                                <Grid ColumnDefinitions="4,56,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                                    <!-- colored bar = category, same as on the dashboard -->
+                                    <BoxView Color="{Binding Accent}" CornerRadius="2" />
+
+                                    <Label Grid.Column="1"
+                                           Text="{Binding TimeText}"
+                                           Style="{StaticResource Body}"
+                                           FontFamily="OpenSansSemibold"
+                                           VerticalOptions="Center" />
+
+                                    <VerticalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Title}"
+                                               Style="{StaticResource Body}"
+                                               FontFamily="OpenSansSemibold"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding CategoryText}"
+                                               Style="{StaticResource Muted}"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding PetText}"
+                                               Style="{StaticResource Muted}"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Location}"
+                                               Style="{StaticResource Muted}"
+                                               LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                    <HorizontalStackLayout Grid.Row="1" Grid.Column="2"
+                                                           HorizontalOptions="End"
+                                                           Spacing="8"
+                                                           Margin="0,10,0,0">
+                                        <Button Text="Edit"
+                                                Style="{StaticResource SmallButton}"
+                                                Clicked="OnEditEventClicked" />
+                                        <Button Text="Delete"
+                                                Style="{StaticResource SmallButton}"
+                                                Clicked="OnDeleteEventClicked" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+    </RefreshView>
+
+</ContentPage>

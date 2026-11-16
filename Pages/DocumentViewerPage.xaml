@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Opened from the Dashboard or the Documents page (see Services/DocumentActions.cs).
+    Text files can be read and edited, images are shown, anything else (PDF, Word, ...)
+    is opened in another app on the phone.
+-->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PetAtlas.Pages.DocumentViewerPage"
+             Title="Document"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16" Padding="20,16,20,20">
+
+        <!-- File info -->
+        <Grid ColumnDefinitions="48,*" ColumnSpacing="12">
+            <Border x:Name="Badge"
+                    WidthRequest="48" HeightRequest="48"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12">
+                <Label x:Name="BadgeLabel"
+                       FontFamily="OpenSansSemibold"
+                       FontSize="12"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
+            </Border>
+
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                <Label x:Name="NameLabel"
+                       Style="{StaticResource Heading}"
+                       FontSize="20"
+                       LineBreakMode="MiddleTruncation" />
+                <Label x:Name="InfoLabel" Style="{StaticResource Muted}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Content: the code shows one of these three -->
+
+        <!-- 1. Text files: editable -->
+        <Border x:Name="TextContainer"
+                Grid.Row="1"
+                IsVisible="False"
+                Style="{StaticResource Card}"
+                Padding="12,4">
+            <Editor x:Name="TextEditor"
+                    FontFamily="OpenSansRegular"
+                    FontSize="15"
+                    Placeholder="Start typing..."
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                    PlaceholderColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                    TextChanged="OnTextChanged" />
+        </Border>
+
+        <!-- 2. Images -->
+        <Border x:Name="ImageContainer"
+                Grid.Row="1"
+                IsVisible="False"
+                Style="{StaticResource Card}"
+                Padding="0">
+            <Image x:Name="PreviewImage" Aspect="AspectFit" />
+        </Border>
+
+        <!-- 3. Everything else -->
+        <VerticalStackLayout x:Name="UnsupportedView"
+                             Grid.Row="1"
+                             IsVisible="False"
+                             Spacing="6"
+                             VerticalOptions="Center">
+            <Label Text="This file opens in another app"
+                   Style="{StaticResource Heading}"
+                   HorizontalTextAlignment="Center" />
+            <Label x:Name="UnsupportedHint"
+                   Style="{StaticResource Muted}"
+                   FontSize="15"
+                   HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+
+        <!-- Actions. The first button is "Save" for text files and "Open with" for everything else. -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <Button x:Name="PrimaryActionButton"
+                    Style="{StaticResource PrimaryButton}"
+                    Padding="0"
+                    Clicked="OnPrimaryActionClicked" />
+            <Button Grid.Column="1"
+                    Text="Share"
+                    Style="{StaticResource SecondaryButton}"
+                    Padding="0"
+                    Clicked="OnShareClicked" />
+            <Button Grid.Column="2"
+                    Text="Delete"
+                    Style="{StaticResource DangerButton}"
+                    Padding="0"
+                    Clicked="OnDeleteClicked" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

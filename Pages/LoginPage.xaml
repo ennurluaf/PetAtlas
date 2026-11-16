@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Shown instead of the tabs when nobody is logged in (see App.xaml.cs). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PetAtlas.Pages.LoginPage"
+             Title="Log in"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <ContentPage.Resources>
+        <Style x:Key="LoginEntry" TargetType="Entry">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+            <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,64,24,32" Spacing="20" MaximumWidthRequest="480">
+
+            <VerticalStackLayout Spacing="6">
+                <Label x:Name="TitleLabel" Text="Welcome back" Style="{StaticResource PageTitle}" />
+                <Label x:Name="SubtitleLabel"
+                       Text="Log in to keep your pets, appointments and documents on all your devices. They stay available without internet."
+                       Style="{StaticResource Muted}"
+                       FontSize="15" />
+            </VerticalStackLayout>
+
+            <!-- e.g. "Your login has expired" -->
+            <Label x:Name="NoticeLabel" IsVisible="False" Style="{StaticResource Body}" />
+
+            <!-- Name: only when creating an account -->
+            <VerticalStackLayout x:Name="NameField" Spacing="6" IsVisible="False">
+                <Label Text="Your name" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="NameEntry" Style="{StaticResource LoginEntry}" Placeholder="e.g. Joey" MaxLength="100" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Email" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="EmailEntry"
+                           Style="{StaticResource LoginEntry}"
+                           Keyboard="Email"
+                           Placeholder="you@example.com"
+                           MaxLength="255"
+                           ReturnType="Next" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Password" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="PasswordEntry"
+                           Style="{StaticResource LoginEntry}"
+                           IsPassword="True"
+                           Placeholder="At least 8 characters"
+                           MaxLength="72"
+                           ReturnType="Go"
+                           Completed="OnSubmitClicked" />
+                </Border>
+            </VerticalStackLayout>
+
+            <Label x:Name="ErrorLabel"
+                   IsVisible="False"
+                   FontSize="15"
+                   TextColor="{StaticResource CategoryHealth}" />
+
+            <Button x:Name="SubmitButton" Text="Log in" Style="{StaticResource PrimaryButton}" Clicked="OnSubmitClicked" />
+            <ActivityIndicator x:Name="BusyIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
+
+            <Label x:Name="SwitchModeLabel" Text="No account yet? Create one" Style="{StaticResource Link}" HorizontalOptions="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnSwitchModeTapped" />
+                </Label.GestureRecognizers>
+            </Label>
+
+            <!-- Server address: for development (emulator, or a phone + your PC's IP) -->
+            <VerticalStackLayout Spacing="6" Margin="0,24,0,0">
+                <Label Text="Server" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="ServerEntry" Style="{StaticResource LoginEntry}" Keyboard="Url" FontSize="14" />
+                </Border>
+                <Label Text="Only change this if you run your own PetAtlas server."
+                       Style="{StaticResource Muted}"
+                       FontSize="13" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

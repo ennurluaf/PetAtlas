@@ -1,0 +1,25 @@
+@'
+# ---------- .NET / Visual Studio ----------
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.binlog
+
+# ---------- Signing key: NEVER commit this ----------
+*.keystore
+*.jks
+
+# ---------- Node server ----------
+node_modules/
+.env
+server/uploads/*
+!server/uploads/.gitkeep
+
+# ---------- OS / editor clutter ----------
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+'@ | Set-Content -Encoding ascii .gitignore

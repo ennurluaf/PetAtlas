@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android blocks plain http:// since Android 9: everything must be https://.
+    During development the Node server on your PC has no certificate, so plain HTTP is
+    allowed ONLY for these addresses. Every other address (your real server) needs HTTPS.
+
+    Referenced from AndroidManifest.xml: android:networkSecurityConfig="@xml/network_security_config"
+-->
+<network-security-config>
+    <!-- Default for every address: no plain HTTP -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- The Android emulator's name for your PC -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- Your PC's IP on the Wi-Fi, for a real phone (same as PhoneUrl in Services/AppConfig.cs) -->
+        <domain includeSubdomains="false">192.168.131.186</domain>
+    </domain-config>
+</network-security-config>

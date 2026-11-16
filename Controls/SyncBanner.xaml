@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A small strip that only shows when something is worth knowing:
+     "Offline – showing data from 13 Nov, 08:15" and/or "3 changes waiting to sync".
+     Put <controls:SyncBanner /> at the top of a page; it updates itself. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PetAtlas.Controls.SyncBanner"
+             IsVisible="False">
+    <Border StrokeThickness="0"
+            StrokeShape="RoundRectangle 12"
+            Padding="12,8"
+            BackgroundColor="{AppThemeBinding Light={StaticResource BannerLight}, Dark={StaticResource BannerDark}}">
+        <Label x:Name="MessageLabel"
+               FontSize="13"
+               FontFamily="OpenSansSemibold"
+               TextColor="{AppThemeBinding Light={StaticResource BannerTextLight}, Dark={StaticResource BannerTextDark}}" />
+    </Border>
+</ContentView>

@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PetAtlas.Pages"
+             xmlns:models="clr-namespace:PetAtlas.Models"
+             xmlns:controls="clr-namespace:PetAtlas.Controls"
+             x:Class="PetAtlas.Pages.ProfilePage"
+             x:DataType="local:ProfilePage"
+             Title="My Profile"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <ContentPage.Resources>
+        <!-- One option of the theme selector; colors are set in code -->
+        <Style x:Key="Segment" TargetType="Button">
+            <Setter Property="HeightRequest" Value="40" />
+            <Setter Property="MinimumHeightRequest" Value="40" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+
+        <!-- Small number + label tile -->
+        <Style x:Key="StatNumber" TargetType="Label" BasedOn="{StaticResource Heading}">
+            <Setter Property="FontSize" Value="26" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- Pull down to sync now -->
+    <RefreshView x:Name="Refresher" Refreshing="OnRefreshing">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,40,20,32" Spacing="28">
+
+            <!-- "Offline – showing data from ..." / "3 changes waiting to sync" -->
+            <controls:SyncBanner />
+
+            <!-- Avatar + name -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <Border WidthRequest="72" HeightRequest="72"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 36"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryContainerDark}}">
+                    <Label Text="{Binding Initials}"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="26"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDark}}" />
+                </Border>
+
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                    <Label Text="{Binding UserName}"
+                           Style="{StaticResource Heading}"
+                           FontSize="24"
+                           LineBreakMode="TailTruncation" />
+                    <Label Text="Edit name" Style="{StaticResource Link}" HorizontalOptions="Start">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnEditNameTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Overview -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                <Border Style="{StaticResource Card}" Padding="14,12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding UpcomingCount}" Style="{StaticResource StatNumber}" />
+                        <Label Text="Events" Style="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding DocumentCount}" Style="{StaticResource StatNumber}" />
+                        <Label Text="Documents" Style="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding PetCount}" Style="{StaticResource StatNumber}" />
+                        <Label Text="Pets" Style="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- My pets: tap one to see everything about it -->
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="My pets" Style="{StaticResource Heading}" />
+                    <Label Grid.Column="1" Text="Add pet" Style="{StaticResource Link}">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnAddPetTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Pets}">
+                    <BindableLayout.EmptyView>
+                        <Border Style="{StaticResource Card}" Padding="16">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnAddPetTapped" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="No pets yet" Style="{StaticResource Body}" FontFamily="OpenSansSemibold" />
+                                <Label Text="Tap here to add a pet with their photo, birthday and weight."
+                                       Style="{StaticResource Muted}" FontSize="14" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </BindableLayout.EmptyView>
+
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:Pet">
+                            <Border Style="{StaticResource Card}" Padding="12">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnPetTapped" CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="14">
+                                    <!-- Photo, or the first letter of the name when there's no photo -->
+                                    <Grid WidthRequest="56" HeightRequest="56">
+                                        <Border StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 28"
+                                                IsVisible="{Binding HasNoPhoto}"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource PrimaryContainerDark}}">
+                                            <Label Text="{Binding Initial}"
+                                                   FontFamily="OpenSansSemibold"
+                                                   FontSize="22"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        </Border>
+                                        <Border StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 28"
+                                                IsVisible="{Binding HasPhoto}">
+                                            <Image Source="{Binding Photo}" Aspect="AspectFill" />
+                                        </Border>
+                                    </Grid>
+
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Name}"
+                                               Style="{StaticResource Body}"
+                                               FontFamily="OpenSansSemibold"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Summary}" Style="{StaticResource Muted}" />
+                                        <Label Text="{Binding OwnerLine}" Style="{StaticResource Muted}" />
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="2"
+                                           Text="›"
+                                           FontSize="26"
+                                           VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Appearance -->
+            <VerticalStackLayout Spacing="12">
+                <Label Text="Appearance" Style="{StaticResource Heading}" />
+                <Border Style="{StaticResource Card}" Padding="4">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                        <Button x:Name="ThemeSystemButton" Text="System" ClassId="Unspecified"
+                                Style="{StaticResource Segment}" Clicked="OnThemeClicked" />
+                        <Button x:Name="ThemeLightButton" Grid.Column="1" Text="Light" ClassId="Light"
+                                Style="{StaticResource Segment}" Clicked="OnThemeClicked" />
+                        <Button x:Name="ThemeDarkButton" Grid.Column="2" Text="Dark" ClassId="Dark"
+                                Style="{StaticResource Segment}" Clicked="OnThemeClicked" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Notifications -->
+            <VerticalStackLayout Spacing="12">
+                <Label Text="Notifications" Style="{StaticResource Heading}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,12">
+                            <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                <Label Text="Event reminders" Style="{StaticResource Body}" />
+                                <Label Text="Get a notification before each event" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <Switch x:Name="RemindersSwitch"
+                                    Grid.Column="1"
+                                    VerticalOptions="Center"
+                                    Toggled="OnRemindersToggled" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource Divider}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,4">
+                            <Label Text="Remind me" Style="{StaticResource Body}" VerticalOptions="Center" />
+                            <Picker x:Name="ReminderPicker"
+                                    Grid.Column="1"
+                                    MinimumWidthRequest="150"
+                                    HorizontalTextAlignment="End"
+                                    FontSize="15"
+                                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                    SelectedIndexChanged="OnReminderTimeChanged" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- About -->
+            <VerticalStackLayout Spacing="12">
+                <Label Text="About" Style="{StaticResource Heading}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" Padding="0,14">
+                            <Label Text="App version" Style="{StaticResource Body}" />
+                            <Label Grid.Column="1" Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="15" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource Divider}" />
+
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="0,14">
+                            <Label Text="Account" Style="{StaticResource Body}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding AccountText}"
+                                   Style="{StaticResource Muted}"
+                                   FontSize="15"
+                                   HorizontalTextAlignment="End"
+                                   LineBreakMode="MiddleTruncation" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource Divider}" />
+
+                        <Label Text="Log out"
+                               Padding="0,14"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="15"
+                               Style="{StaticResource Link}">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnLogoutTapped" />
+                            </Label.GestureRecognizers>
+                        </Label>
+
+                        <BoxView Style="{StaticResource Divider}" />
+
+                        <Label Text="Reset settings"
+                               Padding="0,14"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="15"
+                               TextColor="{StaticResource CategoryHealth}">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnResetTapped" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+    </RefreshView>
+
+</ContentPage>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PetAtlas.Pages.CalendarEventPage"
+             Title="Add appointment"
+             Shell.TabBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <ContentPage.Resources>
+        <Style x:Key="FormEntry" TargetType="Entry">
+            <Setter Property="FontFamily" Value="OpenSansRegular" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+            <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,32" Spacing="18">
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Appointment name" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="TitleEntry"
+                           Style="{StaticResource FormEntry}"
+                           Placeholder="e.g. Annual check-up"
+                           MaxLength="80" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Type" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Picker x:Name="CategoryPicker"
+                            FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Pet (optional)" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Picker x:Name="PetPicker"
+                            Title="Choose a pet"
+                            ItemDisplayBinding="{Binding Name}"
+                            FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                </Border>
+            </VerticalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Date" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <DatePicker x:Name="EventDatePicker"
+                                    Format="d MMM yyyy"
+                                    FontSize="16"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                    <Label Text="Time" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource Field}">
+                        <TimePicker x:Name="EventTimePicker"
+                                    Format="HH:mm"
+                                    FontSize="16"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Location (optional)" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}">
+                    <Entry x:Name="LocationEntry"
+                           Style="{StaticResource FormEntry}"
+                           Placeholder="Clinic, groomer, or address"
+                           MaxLength="120" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Notes (optional)" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource Field}" Padding="12,8">
+                    <Editor x:Name="NotesEditor"
+                            AutoSize="TextChanges"
+                            MinimumHeightRequest="90"
+                            MaxLength="1000"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                            Placeholder="Anything to remember?" />
+                </Border>
+            </VerticalStackLayout>
+
+            <Button x:Name="SaveButton"
+                    Text="Save appointment"
+                    Style="{StaticResource PrimaryButton}"
+                    Margin="0,8,0,0"
+                    Clicked="OnSaveClicked" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

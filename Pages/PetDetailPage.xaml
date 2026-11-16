@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Everything about one pet. Opened by tapping a pet on the Profile page. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:PetAtlas.Pages"
+             x:Class="PetAtlas.Pages.PetDetailPage"
+             x:DataType="local:PetDetailPage"
+             Title="Pet"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+
+    <ContentPage.Resources>
+        <!-- One row of the details card: name on the left, value on the right -->
+        <Style x:Key="DetailRow" TargetType="Grid">
+            <Setter Property="ColumnSpacing" Value="16" />
+            <Setter Property="Padding" Value="0,14" />
+        </Style>
+        <Style x:Key="DetailValue" TargetType="Label" BasedOn="{StaticResource Body}">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="HorizontalTextAlignment" Value="End" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,32" Spacing="24">
+
+            <!-- Photo, or a big first letter when there's no photo -->
+            <Grid HeightRequest="260">
+                <Border StrokeThickness="0"
+                        StrokeShape="RoundRectangle 24"
+                        IsVisible="{Binding CurrentPet.HasNoPhoto}"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource Secondary}, Dark={StaticResource PrimaryContainerDark}}">
+                    <Label Text="{Binding CurrentPet.Initial}"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="96"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                </Border>
+                <Border StrokeThickness="0"
+                        StrokeShape="RoundRectangle 24"
+                        IsVisible="{Binding CurrentPet.HasPhoto}">
+                    <Image Source="{Binding CurrentPet.Photo}" Aspect="AspectFill" />
+                </Border>
+            </Grid>
+
+            <!-- Name -->
+            <VerticalStackLayout Spacing="4">
+                <Label Text="{Binding CurrentPet.Name}" Style="{StaticResource PageTitle}" />
+                <Label Text="{Binding CurrentPet.NextBirthdayText}"
+                       IsVisible="{Binding CurrentPet.HasBirthday}"
+                       Style="{StaticResource Muted}"
+                       FontSize="15" />
+            </VerticalStackLayout>
+
+            <!-- All details -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Grid ColumnDefinitions="Auto,*" Style="{StaticResource DetailRow}">
+                        <Label Text="Owner" Style="{StaticResource Body}" />
+                        <Label Text="{Binding CurrentPet.OwnerText}" Grid.Column="1" Style="{StaticResource DetailValue}" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+
+                    <Grid ColumnDefinitions="Auto,*" Style="{StaticResource DetailRow}">
+                        <Label Text="Birthday" Style="{StaticResource Body}" />
+                        <Label Text="{Binding CurrentPet.BirthdayText}" Grid.Column="1" Style="{StaticResource DetailValue}" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+
+                    <Grid ColumnDefinitions="Auto,*" Style="{StaticResource DetailRow}">
+                        <Label Text="Age" Style="{StaticResource Body}" />
+                        <Label Text="{Binding CurrentPet.AgeText}" Grid.Column="1" Style="{StaticResource DetailValue}" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+
+                    <Grid ColumnDefinitions="Auto,*" Style="{StaticResource DetailRow}">
+                        <Label Text="Gender" Style="{StaticResource Body}" />
+                        <Label Text="{Binding CurrentPet.Gender}" Grid.Column="1" Style="{StaticResource DetailValue}" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+
+                    <Grid ColumnDefinitions="Auto,*" Style="{StaticResource DetailRow}">
+                        <Label Text="Weight" Style="{StaticResource Body}" />
+                        <Label Text="{Binding CurrentPet.WeightText}" Grid.Column="1" Style="{StaticResource DetailValue}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Actions -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Button Text="Edit" Style="{StaticResource PrimaryButton}" Clicked="OnEditClicked" />
+                <Button Grid.Column="1" Text="Delete" Style="{StaticResource DangerButton}" Clicked="OnDeleteClicked" />
+            </Grid>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
