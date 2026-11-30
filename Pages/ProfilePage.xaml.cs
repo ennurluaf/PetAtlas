@@ -43,6 +43,8 @@ public partial class ProfilePage : ContentPage
 
     public string AccountText => SyncService.UserEmail;
 
+    public string ServerText => AppConfig.ApiBaseUrl;
+
     // ---------- Theme (call ApplySavedTheme from App.xaml.cs) ----------
 
     /// <summary>Applies the theme the user picked last time. Call this once at startup.</summary>
@@ -213,6 +215,36 @@ public partial class ProfilePage : ContentPage
 
         LoadSettings();
         await SaveSettingAsync(reset);
+    }
+
+    // ---------- Server address ----------
+
+    // When your PC gets a new IP, the app can't reach the server any more.
+    // Change the address here; the waiting changes are sent right away.
+    async void OnServerTapped(object? sender, TappedEventArgs e)
+    {
+        var typed = await DisplayPromptAsync("Server address",
+            $"For example http://192.168.1.20:3080 (your PC's IP, see ipconfig).\nLeave empty for the default: {AppConfig.DefaultApiBaseUrl}",
+            accept: "Save", cancel: "Cancel", initialValue: AppConfig.ApiBaseUrl, keyboard: Keyboard.Url);
+
+        if (typed is null)
+            return;   // Cancel
+
+        if (typed.Trim().Length > 0 && AppConfig.Normalize(typed) is null)
+        {
+            await DisplayAlertAsync("Not a valid address", "Use something like http://192.168.1.20:3080", "OK");
+            return;
+        }
+
+        AppConfig.ApiBaseUrl = typed;   // empty = back to the default
+        OnPropertyChanged(nameof(ServerText));
+
+        bool reached = await SyncService.SyncNowAsync();
+        if (!reached)
+            await DisplayAlertAsync("Still can't reach the server",
+                $"Nothing answers at {AppConfig.ApiBaseUrl}. Check that the server is running and that your phone and PC are on the same Wi-Fi.",
+                "OK");
+        await LoadDataAsync();
     }
 
     // ---------- Log out ----------

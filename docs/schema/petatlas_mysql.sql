@@ -1,4 +1,4 @@
--- PetAtlas database (MySQL 8.x)
+  , PetAtlas database (MySQL 8.x)
 -- Everything the app stores except the documents themselves (those stay as files on the device).
 --
 -- Run as root:   mysql -uroot -p < docs/schema/petatlas_mysql.sql

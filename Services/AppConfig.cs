@@ -12,7 +12,7 @@ public static class AppConfig
 
     // Development: Node runs on your PC on port 3080
     const string EmulatorUrl = "http://10.0.2.2:3080/";                // the emulator's name for your PC
-    const string PhoneUrl = "http://192.168.131.186:3080/";            // <-- your PC's IP on the Wi-Fi (ipconfig)
+    const string PhoneUrl = "http://192.168.131.90:3080/";            // <-- your PC's IP on the Wi-Fi (ipconfig); it can change!
     const string DesktopUrl = "http://127.0.0.1:3080/";                // Windows version of the app
 
     const string OverrideKey = "api_base_url";

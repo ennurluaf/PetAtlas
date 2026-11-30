@@ -21,6 +21,8 @@ app.use(cors());                      // only matters for browsers; the phone ap
 app.use(express.json({ limit: '1mb' }));
 
 // ---------- Routes that work without logging in ----------
+// public/index.html: a page about the project, at http://<server>/
+app.use(express.static(require('path').join(__dirname, '..', 'public')));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api', auth.router);         // POST /api/register, POST /api/login
 
@@ -61,11 +63,21 @@ const host = process.env.HOST || '127.0.0.1';
 
 pool.query('SELECT 1')
   .then(() => {
-    app.listen(port, host, () => console.log(`PetAtlas API on http://${host}:${port}`))
-      .on('error', (error) => {
+    // Express 5 calls this both when listening works and when it fails (then with the error)
+    app.listen(port, host, (error) => {
+      if (error) {
         console.error(`Can't listen on ${host}:${port} (${error.code}). Is another program using that port?`);
         process.exit(1);
-      });
+      }
+      // 0.0.0.0 means "every network card of this computer"; it's not an address you can open.
+      // So print the addresses that do work.
+      const addresses = host === '0.0.0.0'
+        ? ['127.0.0.1', ...Object.values(require('os').networkInterfaces()).flat()
+            .filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address)]
+        : [host];
+      console.log('PetAtlas API running. Open it at:');
+      for (const address of addresses) console.log(`  http://${address}:${port}/`);
+    });
   })
   .catch((error) => {
     console.error(`Can't connect to MySQL (${error.code || error.message}). Check DB_* in .env and that MySQL is running.`);

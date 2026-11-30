@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PetAtlas Server</title>
+  <meta name="description" content="What PetAtlas is, and the role its Node.js server plays between the app and MySQL.">
+  <style>
+    :root {
+      --brand: #0B6E69;
+      --brand-soft: #D3EFEC;
+      --bg: #EEF4F3;
+      --surface: #FFFFFF;
+      --outline: #D6E3E1;
+      --text: #102322;
+      --muted: #56696A;
+      --ok: #2E9A5C;
+      --bad: #D64550;
+      --code-bg: #E6EFEE;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --brand: #4FD1C1;
+        --brand-soft: #11524E;
+        --bg: #0E1A1C;
+        --surface: #152527;
+        --outline: #24383B;
+        --text: #E3EEEC;
+        --muted: #8FA5A5;
+        --code-bg: #1C3033;
+      }
+    }
+    :root[data-theme="dark"] {
+      --brand: #4FD1C1;
+      --brand-soft: #11524E;
+      --bg: #0E1A1C;
+      --surface: #152527;
+      --outline: #24383B;
+      --text: #E3EEEC;
+      --muted: #8FA5A5;
+      --code-bg: #1C3033;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 48px 16px 64px; }
+    h1 { font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 12px; }
+    h2 { font-size: 1.4rem; margin: 56px 0 12px; }
+    h3 { font-size: 1.05rem; margin: 0 0 6px; }
+    p { margin: 0 0 12px; }
+    .lead { font-size: 1.15rem; color: var(--muted); max-width: 680px; }
+    .muted { color: var(--muted); }
+    code {
+      font: 0.9em ui-monospace, "Cascadia Code", Consolas, monospace;
+      background: var(--code-bg);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    a { color: var(--brand); }
+
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.9rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--outline);
+      margin-bottom: 20px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .status.ok .dot { background: var(--ok); }
+    .status.bad .dot { background: var(--bad); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+    /* Architecture: boxes in a row on wide screens, a column on phones */
+    .flow { display: flex; align-items: stretch; gap: 0; flex-wrap: nowrap; }
+    .node {
+      flex: 1 1 0; min-width: 0;
+      background: var(--surface); border: 1px solid var(--outline);
+      border-radius: 16px; padding: 16px;
+    }
+    .node.server { border: 2px solid var(--brand); background: var(--brand-soft); }
+    .node small { display: block; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+    .node .tag { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); }
+    .arrow {
+      flex: 0 0 96px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.75rem; color: var(--muted); text-align: center; line-height: 1.3; padding: 0 4px;
+    }
+    .arrow::after { content: "⟷"; font-size: 1.6rem; color: var(--brand); line-height: 1; order: -1; }
+    .blocked {
+      margin-top: 12px; font-size: 0.9rem; color: var(--muted);
+      border-left: 3px solid var(--bad); padding-left: 12px;
+    }
+    @media (max-width: 720px) {
+      .flow { flex-direction: column; }
+      .arrow { flex-basis: auto; padding: 8px 0; }
+      .arrow::after { content: "↕"; }
+    }
+
+    .jobs { counter-reset: job; }
+    .jobs .card { position: relative; padding-left: 60px; }
+    .jobs .card::before {
+      counter-increment: job; content: counter(job);
+      position: absolute; left: 18px; top: 18px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--brand); color: var(--surface);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+    }
+
+    ol.steps { margin: 0; padding-left: 20px; }
+    ol.steps li { margin-bottom: 6px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--outline); border-radius: 16px; background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--outline); vertical-align: top; }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    td code { white-space: nowrap; }
+
+    footer { margin-top: 64px; font-size: 0.9rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+
+  <div class="status" id="status"><span class="dot"></span><span id="status-text">Checking the server…</span></div>
+
+  <h1>PetAtlas</h1>
+  <p class="lead">
+    An Android app, built with .NET MAUI, for keeping track of your pets, their appointments and their documents.
+    Your data is stored on a server, so it's the same on every device, and a copy stays on the phone,
+    so the app keeps working without internet.
+  </p>
+
+  <!-- ---------------------------------------------------------------- -->
+  <h2>How the pieces fit together</h2>
+  <p class="muted">The server is the only way in or out of the database.</p>
+
+  <div class="flow" role="img" aria-label="The app talks to the Node.js server over HTTPS with JSON; the server talks to MySQL and stores files on disk.">
+    <div class="node">
+      <div class="tag">Phone</div>
+      <h3>PetAtlas app</h3>
+      <small>.NET MAUI, C# and XAML. Reads and writes a local backup, and keeps a queue of changes that haven't reached the server yet.</small>
+    </div>
+    <div class="arrow">HTTPS<br>JSON + JWT</div>
+    <div class="node server">
+      <div class="tag">This server</div>
+      <h3>Node.js + Express</h3>
+      <small>REST API. Checks who you are, checks what you send, and decides what gets stored. In production it runs behind nginx.</small>
+    </div>
+    <div class="arrow">mysql2<br>prepared statements</div>
+    <div class="node">
+      <div class="tag">Storage</div>
+      <h3>MySQL + <code>uploads/</code></h3>
+      <small>MySQL holds users, pets, events and document details. The files themselves go in a folder on the server's disk.</small>
+    </div>
+  </div>
+  <p class="blocked">
+    The app never connects to MySQL. The APK contains no database password, MySQL only listens on
+    <code>127.0.0.1</code>, and port 3306 is closed to the internet.
+  </p>
+
+  <!-- ---------------------------------------------------------------- -->
+  <h2>What the server does</h2>
+  <div class="grid jobs">
+    <div class="card">
+      <h3>Checks who you are</h3>
+      <p class="muted">Passwords are stored as bcrypt hashes. Logging in returns a signed token (a JWT, valid for 30 days), which the app sends with every request.</p>
+    </div>
+    <div class="card">
+      <h3>Keeps users apart</h3>
+      <p class="muted">The user id comes from the token, never from the request, and every query filters on it. Nobody can read or change someone else's pets.</p>
+    </div>
+    <div class="card">
+      <h3>Checks what comes in</h3>
+      <p class="muted">Types, lengths, dates and GUIDs are checked before anything goes to MySQL. SQL is never built from text the user typed: values only go in as <code>?</code> placeholders.</p>
+    </div>
+    <div class="card">
+      <h3>Settles conflicts</h3>
+      <p class="muted">Each change carries the time it was made on the phone. When two devices edit the same item, the newest change wins (<em>last write wins</em>), whatever order the changes arrive in.</p>
+    </div>
+    <div class="card">
+      <h3>Stores files</h3>
+      <p class="muted">Documents and pet photos are uploaded with multer (25 MB max) and saved under random names, so a crafted file name can't write outside <code>uploads/</code>. MySQL only stores where each file is.</p>
+    </div>
+    <div class="card">
+      <h3>Keeps devices in sync</h3>
+      <p class="muted">Deletes are <em>soft</em>: the row stays, marked as deleted, so other devices find out about it. <code>/api/sync</code> returns everything that changed since a given time.</p>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- -->
+  <h2>Working offline</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>When the app starts</h3>
+      <ol class="steps">
+        <li>It shows the local backup right away, without waiting for the network.</li>
+        <li>It sends any changes still waiting in the queue, oldest first.</li>
+        <li>It downloads <code>/api/snapshot</code>, plus any new or changed files.</li>
+        <li>It replaces the backup only when everything worked. If the server can't be reached within about 5 seconds, the old backup stays.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>While you use it</h3>
+      <ol class="steps">
+        <li>Each edit is saved to the backup and added to the queue first, then sent to the server.</li>
+        <li>No connection? A banner says <em>"Offline – showing data from …"</em> and <em>"3 changes waiting to sync"</em>.</li>
+        <li>The queue is sent again when the internet comes back, when you pull down to refresh, and the next time the app starts.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------------- -->
+  <h2>The API</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Request</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/register</code><br><code>POST /api/login</code></td><td>Create an account or log in. Both return a token.</td></tr>
+        <tr><td><code>GET /api/pets</code></td><td>All your pets (the same pattern works for <code>events</code> and <code>documents</code>).</td></tr>
+        <tr><td><code>POST /api/pets</code><br><code>PUT /api/pets/:id</code></td><td>Create or update. Sending the same change twice is harmless, which matters when the app retries.</td></tr>
+        <tr><td><code>DELETE /api/pets/:id</code></td><td>Soft delete: the row is kept and marked as deleted.</td></tr>
+        <tr><td><code>PUT /api/pets/:id/photo</code></td><td>Upload a pet's photo (multipart form).</td></tr>
+        <tr><td><code>POST /api/documents</code></td><td>Upload a document (multipart form).</td></tr>
+        <tr><td><code>GET /api/files/:id</code></td><td>Download a document, or a pet's photo.</td></tr>
+        <tr><td><code>GET /api/snapshot</code></td><td>All your current data in one response. The app's backup is built from this.</td></tr>
+        <tr><td><code>GET /api/sync?since=…</code></td><td>Everything that changed after that time, deletes included.</td></tr>
+        <tr><td><code>GET /api/health</code></td><td>Answers <code>{"ok":true}</code> when the server is running. No login needed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="margin-top:12px">Every request except register, login and health needs <code>Authorization: Bearer &lt;token&gt;</code>. Errors always come back as <code>{"error": "…"}</code>.</p>
+
+  <!-- ---------------------------------------------------------------- -->
+  <h2>The database</h2>
+  <div class="grid">
+    <div class="card"><h3><code>users</code></h3><p class="muted">Email (unique) and bcrypt password hash.</p></div>
+    <div class="card"><h3><code>pets</code></h3><p class="muted">Name, owner, birthday, gender, weight (must be &gt; 0) and photo.</p></div>
+    <div class="card"><h3><code>events</code></h3><p class="muted">Appointments, optionally for one pet, each in one of eight categories.</p></div>
+    <div class="card"><h3><code>documents</code></h3><p class="muted">File name (unique per user), size and type. The file itself lives in <code>uploads/</code>.</p></div>
+  </div>
+  <p class="muted" style="margin-top:12px">
+    Pets, events and documents have ids (GUIDs) created by the app, so items can be created offline.
+    Each also has three times: <code>changed_at</code> (made on the phone, decides conflicts),
+    <code>updated_at</code> (stored by the server, used by sync) and <code>deleted_at</code> (soft delete).
+  </p>
+
+  <footer>
+    PetAtlas: .NET MAUI · Node.js · Express · MySQL.
+    Setup and deployment steps are in <code>server/README.md</code>.
+  </footer>
+</main>
+
+<script>
+  // Live check: works when this page is served by the PetAtlas server itself
+  (async () => {
+    const box = document.getElementById('status');
+    const text = document.getElementById('status-text');
+    try {
+      const response = await fetch('/api/health', { cache: 'no-store' });
+      const data = await response.json();
+      if (!data.ok) throw new Error();
+      box.classList.add('ok');
+      text.textContent = 'Server is running';
+    } catch {
+      box.classList.add('bad');
+      text.textContent = location.protocol === 'file:'
+        ? 'Opened as a file: start the server to see its status'
+        : 'Server not reachable';
+    }
+  })();
+</script>
+</body>
+</html>

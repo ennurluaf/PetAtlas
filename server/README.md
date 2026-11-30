@@ -66,10 +66,10 @@ curl http://127.0.0.1:3080/api/health      # -> {"ok":true}
 | Running the app on | Server address | What to do |
 |---|---|---|
 | Android emulator | `http://10.0.2.2:3080/` | Nothing: this is the Debug default. `HOST=127.0.0.1` in `.env` is fine. |
-| A real phone (same Wi-Fi) | `http://<PC IP>:3080/` | 1. `ipconfig` and find the PC's IPv4 address. 2. Set `HOST=0.0.0.0` in `.env` and restart. 3. Allow port 3080 in the Windows firewall (as admin): `netsh advfirewall firewall add rule name="PetAtlas API" dir=in action=allow protocol=TCP localport=3080`. 4. Put the IP in `PhoneUrl` (`Services/AppConfig.cs`) **and** in `Platforms/Android/Resources/xml/network_security_config.xml`, or type the address in the "Server" field on the login page. |
+| A real phone (same Wi-Fi) | `http://<PC IP>:3080/` | 1. `ipconfig` and find the PC's IPv4 address. 2. Set `HOST=0.0.0.0` in `.env` and restart. 3. Allow port 3080 in the Windows firewall (as admin): `netsh advfirewall firewall add rule name="PetAtlas API" dir=in action=allow protocol=TCP localport=3080`. 4. Type the address in the "Server" field on the login page, or later under *My Profile → About → Server*. (Or set `PhoneUrl` in `Services/AppConfig.cs` as the default.) The PC's IP can change when the router hands out a new one; a DHCP reservation in the router keeps it fixed. |
 | Release build | `https://your-domain/` | Set `ProductionUrl` in `Services/AppConfig.cs`. |
 
-Android blocks plain `http://`. `network_security_config.xml` allows it **only** for `10.0.2.2` and your PC's IP; every other address needs HTTPS.
+Android blocks plain `http://`. Debug builds allow it for any address (`UsesCleartextTraffic` in `Platforms/Android/MainApplication.cs`), so a new PC IP needs no rebuild. Release builds only allow HTTPS.
 
 ## Deploying on Ubuntu (24.04)
 
