@@ -33,6 +33,15 @@ public partial class LoginPage : ContentPage
         ShowError(null);
     }
 
+    // Switches the password between dots and readable text.
+    void OnShowPasswordClicked(object? sender, EventArgs e)
+    {
+        PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
+        var hidden = PasswordEntry.IsPassword;
+        ShowPasswordButton.Text = hidden ? "Show" : "Hide";
+        SemanticProperties.SetDescription(ShowPasswordButton, hidden ? "Show password" : "Hide password");
+    }
+
     async void OnSubmitClicked(object? sender, EventArgs e)
     {
         var email = EmailEntry.Text?.Trim() ?? "";
@@ -64,16 +73,17 @@ public partial class LoginPage : ContentPage
                 ? await ApiClient.RegisterAsync(email, password, NameEntry.Text?.Trim() ?? "")
                 : await ApiClient.LoginAsync(email, password);
 
-            await SyncService.OnLoggedInAsync(login);
+            await SyncService.OnLoggedInAsync(login, password);
             App.ShowMainApp();   // the tabs appear; the first sync runs in the background
         }
         catch (ApiException ex) when (ex.StatusCode < 500)
         {
             ShowError(ex.Message);   // "Wrong email or password", "There is already an account with this email", ...
         }
-        catch (Exception ex) when (ApiClient.IsNetworkError(ex))
+        catch (Exception ex) when (ApiClient.IsNetworkError(ex) || ex is ApiException { StatusCode: >= 500 })
         {
-            ShowError($"Can't reach the server at {AppConfig.ApiBaseUrl}. Check your internet connection and the server address.");
+            // No internet, or the server (or its database) is down: try logging in on this phone
+            await LogInOfflineAsync(email, password);
         }
         catch (Exception ex)
         {
@@ -82,6 +92,31 @@ public partial class LoginPage : ContentPage
         finally
         {
             SetBusy(false);
+        }
+    }
+
+    async Task LogInOfflineAsync(string email, string password)
+    {
+        var cantReach = $"Can't reach the server at {AppConfig.ApiBaseUrl}.";
+
+        if (registering)
+        {
+            ShowError($"{cantReach} Creating an account needs a connection to the server.");
+            return;
+        }
+
+        switch (await SyncService.LogInOfflineAsync(email, password))
+        {
+            case SyncService.OfflineResult.LoggedIn:
+                App.ShowMainApp();   // your data from this phone; it syncs once the server is reachable
+                break;
+            case SyncService.OfflineResult.WrongPassword:
+                ShowError("Wrong email or password.");
+                break;
+            default:
+                ShowError($"{cantReach} To log in without internet, you need to have logged in " +
+                          "with this account on this phone before. Check your connection and the server address.");
+                break;
         }
     }
 

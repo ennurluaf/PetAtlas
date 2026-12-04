@@ -25,15 +25,32 @@ public static class SyncService
 {
     const string UserIdKey = "logged_in_user_id";
     const string UserEmailKey = "logged_in_email";
+    const string OfflineSessionKey = "offline_session";
 
     // Only one sync at a time. (LocalBackup has its own lock for the data.)
     static readonly SemaphoreSlim syncGate = new(1, 1);
     static bool started;
 
+    // After logging in offline we have no token yet. The password is kept in memory only
+    // (never saved), so the app can log in on the server by itself once it's reachable again.
+    static string? offlinePassword;
+
     // ---------- State for the pages and the banner ----------
 
     public static bool IsLoggedIn => Preferences.ContainsKey(UserIdKey);
     public static string UserEmail => Preferences.Get(UserEmailKey, "");
+
+    /// <summary>
+    /// Logged in offline, but the app was restarted since: the password (in memory) is gone and
+    /// there is no token, so you have to log in again (offline works again).
+    /// </summary>
+    public static bool NeedsPassword => Preferences.Get(OfflineSessionKey, false) && offlinePassword is null;
+
+    /// <summary>
+    /// Logged in offline and the server later refused the password (changed on another phone,
+    /// or the account was removed). App.xaml.cs shows the login page.
+    /// </summary>
+    public static event Action? OfflineLoginRejected;
 
     /// <summary>True when the last attempt to reach the server failed.</summary>
     public static bool IsOffline { get; private set; }
@@ -60,7 +77,8 @@ public static class SyncService
 
     // ---------- Logging in and out ----------
 
-    public static async Task OnLoggedInAsync(LoginResponse login)
+    /// <summary>The server accepted the email and password (login page, or automatically after an offline login).</summary>
+    public static async Task OnLoggedInAsync(LoginResponse login, string password)
     {
         // The backup on this phone belongs to someone else: remove it first
         var previousUser = await LocalBackup.ReadAsync(() => LocalBackup.Meta.UserId);
@@ -70,8 +88,13 @@ public static class SyncService
         await ApiClient.SetTokenAsync(login.Token);
         Preferences.Set(UserIdKey, login.User.Id);
         Preferences.Set(UserEmailKey, login.User.Email);
+        Preferences.Remove(OfflineSessionKey);
+        offlinePassword = null;
         if (!string.IsNullOrWhiteSpace(login.User.Name))
             await SettingsService.SetUserNameAsync(login.User.Name);
+
+        // Next time this account can also log in without internet
+        await OfflineLogin.SaveAsync(login.User.Id, login.User.Email, password);
 
         await LocalBackup.ChangeAsync(() =>
         {
@@ -80,8 +103,40 @@ public static class SyncService
         });
     }
 
-    /// <summary>Logs out and deletes the backup and the queue (as asked: nothing stays on the phone).</summary>
-    public static async Task LogoutAsync()
+    public enum OfflineResult { LoggedIn, WrongPassword, NotOnThisPhone }
+
+    /// <summary>
+    /// The server can't be reached: log in with the password hash saved on this phone (OfflineLogin).
+    /// The app then shows this account's data from the backup and syncs when the server is back.
+    /// </summary>
+    public static async Task<OfflineResult> LogInOfflineAsync(string email, string password)
+    {
+        if (!await OfflineLogin.HasAccountAsync(email))
+            return OfflineResult.NotOnThisPhone;
+
+        var userId = await OfflineLogin.VerifyAsync(email, password);
+        if (userId is null)
+            return OfflineResult.WrongPassword;
+
+        // The backup belongs to another account (shouldn't happen: OfflineLogin is replaced at every login)
+        var backupUser = await LocalBackup.ReadAsync(() => LocalBackup.Meta.UserId);
+        if (backupUser is int other && other != userId)
+            return OfflineResult.NotOnThisPhone;
+
+        Preferences.Set(UserIdKey, userId.Value);
+        Preferences.Set(UserEmailKey, email.Trim());
+        Preferences.Set(OfflineSessionKey, true);
+        offlinePassword = password;
+        IsOffline = true;
+        return OfflineResult.LoggedIn;
+    }
+
+    /// <summary>
+    /// Logs out. Normally the backup stays on the phone, so this account can log in again later
+    /// even without internet; unsynced changes are sent at that next login.
+    /// removeData = also delete the backup, the queue and the offline login (nothing stays on the phone).
+    /// </summary>
+    public static async Task LogoutAsync(bool removeData)
     {
         Stop();
         await syncGate.WaitAsync();   // let a running sync finish first
@@ -89,8 +144,14 @@ public static class SyncService
         {
             await ApiClient.SetTokenAsync(null);
             Preferences.Remove(UserIdKey);
-            Preferences.Remove(UserEmailKey);
-            await LocalBackup.ClearAsync();
+            Preferences.Remove(OfflineSessionKey);
+            offlinePassword = null;
+            if (removeData)
+            {
+                Preferences.Remove(UserEmailKey);
+                OfflineLogin.Clear();
+                await LocalBackup.ClearAsync();
+            }
             IsOffline = false;
         }
         finally
@@ -109,25 +170,72 @@ public static class SyncService
         Stop();
         await ApiClient.SetTokenAsync(null);
         Preferences.Remove(UserIdKey);
+        Preferences.Remove(OfflineSessionKey);
+        offlinePassword = null;
     }
+
+    /// <summary>
+    /// Makes sure we have a token before talking to the server. After an offline login there is none:
+    /// log in on the server with the password from memory. False = not now (offline, or refused).
+    /// Call inside syncGate.
+    /// </summary>
+    static async Task<bool> EnsureTokenAsync()
+    {
+        if (await ApiClient.GetTokenAsync() is not null)
+            return true;
+        if (offlinePassword is not { } password)
+            return false;
+
+        try
+        {
+            var login = await ApiClient.LoginAsync(UserEmail, password);
+            await OnLoggedInAsync(login, password);   // keeps the backup: same user
+            return true;
+        }
+        catch (Exception ex) when (IsTemporary(ex))
+        {
+            SetOffline(true);
+            return false;
+        }
+        catch (ApiException ex) when (ex.StatusCode is 400 or 401)
+        {
+            // The password was changed elsewhere, or the account no longer exists
+            OfflineLogin.Clear();
+            offlinePassword = null;
+            OfflineLoginRejected?.Invoke();
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Errors worth trying again later: no connection, a timeout, or the server (or its database)
+    /// having a problem (5xx), being overloaded (429) or too slow (408). The change stays in the queue.
+    /// </summary>
+    static bool IsTemporary(Exception ex) =>
+        ApiClient.IsNetworkError(ex) || ex is ApiException { StatusCode: >= 500 or 408 or 429 };
 
     // ---------- Starting ----------
 
-    /// <summary>Called once when the main app is shown. Returns when the startup sync is done.</summary>
+    /// <summary>Called when the main app is shown (app start, after logging in). Returns when the first sync is done.</summary>
     public static async Task StartAsync()
     {
         if (started)
+        {
+            // Already running: just sync now
+            await SyncNowAsync(full: true, reason: "login");
             return;
+        }
         started = true;
 
         Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
+        StartTimer();
 
         await RefreshStatusAsync();   // the banner can show "3 changes waiting" from the backup straight away
-        if (Connectivity.Current.NetworkAccess == NetworkAccess.None)
+        if (IsOffline || Connectivity.Current.NetworkAccess == NetworkAccess.None)
             SetOffline(true);
 
         await DocumentService.ImportOldDocumentsAsync();
-        await SyncNowAsync(full: true);
+        await SyncNowAsync(full: true, reason: "app start / login");
     }
 
     static void Stop()
@@ -136,6 +244,72 @@ public static class SyncService
             return;
         started = false;
         Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
+        StopTimer();
+    }
+
+    // ---------- When to sync (all moments are listed in sync.md) ----------
+
+    // While the app is open, a timer checks every 15 seconds whether it's time to sync:
+    //   - offline, or changes waiting: try again every 30 seconds,
+    //   - everything sent: every 2 minutes, to get changes made on other devices.
+    static readonly TimeSpan TimerTick = TimeSpan.FromSeconds(15);
+    static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(30);
+    static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(2);
+    // Switching tabs syncs when the last attempt is older than this (so tapping around doesn't spam the server)
+    static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(30);
+
+    static IDispatcherTimer? timer;
+    static DateTime lastAttemptUtc = DateTime.MinValue;
+
+    static void StartTimer()
+    {
+        if (Application.Current?.Dispatcher is not { } dispatcher)
+            return;
+        timer ??= dispatcher.CreateTimer();
+        timer.Interval = TimerTick;
+        timer.Tick -= OnTimerTick;
+        timer.Tick += OnTimerTick;
+        timer.Start();
+    }
+
+    static void StopTimer() => timer?.Stop();
+
+    static void OnTimerTick(object? sender, EventArgs e)
+    {
+        if (syncGate.CurrentCount == 0)
+            return;   // a sync is running right now
+        var wait = IsOffline || PendingCount > 0 ? RetryInterval : RefreshInterval;
+        if (DateTime.UtcNow - lastAttemptUtc >= wait)
+            _ = SyncNowAsync(reason: IsOffline ? "timer: retry while offline" : PendingCount > 0 ? "timer: changes waiting" : "timer: refresh");
+    }
+
+    /// <summary>Switching tabs (AppShell): sync if the last attempt is more than 30 seconds ago.</summary>
+    public static void SyncIfStale(string reason)
+    {
+        if (started && syncGate.CurrentCount > 0 && DateTime.UtcNow - lastAttemptUtc >= StaleAfter)
+            _ = SyncNowAsync(reason: reason);
+    }
+
+    /// <summary>
+    /// The app goes to the background (home button, other app, screen off). Send the queue now:
+    /// Android may stop the app later without warning. The timer pauses until the app is back.
+    /// </summary>
+    public static void OnAppSleeping()
+    {
+        if (!started)
+            return;
+        StopTimer();
+        if (PendingCount > 0)
+            _ = SendInBackgroundAsync("app to background");
+    }
+
+    /// <summary>Back from the background: restart the timer and get what changed meanwhile.</summary>
+    public static void OnAppResumed()
+    {
+        if (!started)
+            return;
+        StartTimer();
+        _ = SyncNowAsync(reason: "app resumed");
     }
 
     // Android reports network changes on a background thread; the work is done on the main thread,
@@ -147,23 +321,26 @@ public static class SyncService
             if (e.NetworkAccess == NetworkAccess.None)
                 SetOffline(true);
             else
-                await SyncNowAsync();   // Internet, or only the local network (enough for a server on your PC)
+                await SyncNowAsync(reason: "network came back");   // Internet, or only the local network (enough for a server on your PC)
         });
     }
 
     /// <summary>Call after changing the backup: updates the banner and sends the queue in the background.</summary>
-    public static void ChangesWaiting() => _ = SendInBackgroundAsync();
+    public static void ChangesWaiting() => _ = SendInBackgroundAsync("change saved");
 
-    static async Task SendInBackgroundAsync()
+    static async Task SendInBackgroundAsync(string reason)
     {
         await RefreshStatusAsync();
         if (!IsLoggedIn)
             return;
 
         await syncGate.WaitAsync();
+        lastAttemptUtc = DateTime.UtcNow;
+        Debug.WriteLine($"Sending queue: {reason}");
         try
         {
-            await SendPendingChangesAsync();
+            if (await EnsureTokenAsync())
+                await SendPendingChangesAsync();
         }
         catch (Exception ex)
         {
@@ -182,15 +359,17 @@ public static class SyncService
     /// Sends the queue, then gets the server's data: everything (full, at startup) or only
     /// what changed since the last sync. Returns true when the server was reached.
     /// </summary>
-    public static async Task<bool> SyncNowAsync(bool full = false)
+    public static async Task<bool> SyncNowAsync(bool full = false, string reason = "pull to refresh")
     {
         if (!IsLoggedIn)
             return false;
 
         await syncGate.WaitAsync();
+        lastAttemptUtc = DateTime.UtcNow;
+        Debug.WriteLine($"Sync ({(full ? "full" : "changes only")}): {reason}");
         try
         {
-            if (!await SendPendingChangesAsync())
+            if (!await EnsureTokenAsync() || !await SendPendingChangesAsync())
                 return false;
 
             var since = await LocalBackup.ReadAsync(() => LocalBackup.Meta.ServerTime);
@@ -206,7 +385,7 @@ public static class SyncService
             DataChanged?.Invoke();
             return true;
         }
-        catch (Exception ex) when (ApiClient.IsNetworkError(ex))
+        catch (Exception ex) when (IsTemporary(ex))
         {
             SetOffline(true);   // keep the existing backup; the app works from it
             return false;
@@ -250,10 +429,10 @@ public static class SyncService
             {
                 serverVersion = await SendChangeAsync(change);
             }
-            catch (Exception ex) when (ApiClient.IsNetworkError(ex))
+            catch (Exception ex) when (IsTemporary(ex))
             {
                 SetOffline(true);
-                return false;   // stays in the queue, tried again later
+                return false;   // stays in the queue, tried again later (never dropped for a server problem)
             }
             catch (ApiException ex) when (ex.StatusCode == 401)
             {

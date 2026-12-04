@@ -229,6 +229,20 @@
 
                         <BoxView Style="{StaticResource Divider}" />
 
+                        <!-- Tap to sync right now; shows the last sync or how many changes are waiting -->
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="0,14">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSyncTapped" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="Sync now" Style="{StaticResource Body}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding SyncText}"
+                                   Style="{StaticResource Link}"
+                                   FontSize="15"
+                                   HorizontalTextAlignment="End" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource Divider}" />
                         <!-- Tap to change the server address (e.g. when your PC got a new IP) -->
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Padding="0,14">
                             <Grid.GestureRecognizers>

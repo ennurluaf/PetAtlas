@@ -7,7 +7,9 @@
   "type": "commonjs",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js"
+    "dev": "node --watch src/index.js",
+    "sample:create": "node scripts/sample-data.js create",
+    "sample:clear": "node scripts/sample-data.js clear"
   },
   "engines": {
     "node": ">=20"

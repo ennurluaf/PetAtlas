@@ -53,13 +53,27 @@
             <VerticalStackLayout Spacing="6">
                 <Label Text="Password" Style="{StaticResource FieldLabel}" />
                 <Border Style="{StaticResource Field}">
-                    <Entry x:Name="PasswordEntry"
-                           Style="{StaticResource LoginEntry}"
-                           IsPassword="True"
-                           Placeholder="At least 8 characters"
-                           MaxLength="72"
-                           ReturnType="Go"
-                           Completed="OnSubmitClicked" />
+                    <!-- Column 0: the password, column 1: the Show/Hide button -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Entry x:Name="PasswordEntry"
+                               Style="{StaticResource LoginEntry}"
+                               IsPassword="True"
+                               Placeholder="At least 8 characters"
+                               MaxLength="72"
+                               ReturnType="Go"
+                               Completed="OnSubmitClicked" />
+                        <Button x:Name="ShowPasswordButton"
+                                Grid.Column="1"
+                                Text="Show"
+                                FontSize="14"
+                                Padding="8,0"
+                                MinimumWidthRequest="56"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource Primary}"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="Show password"
+                                Clicked="OnShowPasswordClicked" />
+                    </Grid>
                 </Border>
             </VerticalStackLayout>
 

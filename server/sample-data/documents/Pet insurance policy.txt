@@ -1,0 +1,18 @@
+SAMPLE DOCUMENT - not a real policy
+
+Pet insurance - summary
+
+Policy holder: Sofia Costa
+Insured pet:   Peanut (guinea pig)
+Policy number: TEST-0000-0001
+Valid until:   end of next year
+
+What is covered
+- Vet visits for illness and accidents, up to 1 000 EUR per year
+- Dental treatment after an accident
+
+What is not covered
+- Routine check-ups and nail trims
+- Conditions that existed before the policy started
+
+To make a claim, send the vet's invoice within 30 days.

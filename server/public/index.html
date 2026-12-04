@@ -129,6 +129,19 @@
     td code { white-space: nowrap; }
 
     footer { margin-top: 64px; font-size: 0.9rem; color: var(--muted); }
+
+    /* Test data (only shown when the server allows it) */
+    .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    button {
+      font: inherit; font-weight: 600; cursor: pointer;
+      padding: 10px 20px; border-radius: 999px; border: 2px solid var(--brand);
+      background: var(--brand); color: var(--surface);
+    }
+    button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+    #sample-message { min-height: 1.6em; font-weight: 600; }
+    #sample-message.bad { color: var(--bad); }
   </style>
 </head>
 <body>
@@ -257,6 +270,26 @@
     <code>updated_at</code> (stored by the server, used by sync) and <code>deleted_at</code> (soft delete).
   </p>
 
+  <!-- ---------------------------------------------------------------- -->
+  <section id="sample-data" hidden>
+    <h2>Test data</h2>
+    <p class="muted">
+      Three test accounts with 5 pets, appointments and documents. Clearing only removes these
+      test accounts, never real ones. Log out in the app before you clear the data.
+    </p>
+    <div class="buttons">
+      <button id="create-sample" type="button">Create sample data</button>
+      <button id="clear-sample" type="button" class="danger">Clear sample data</button>
+    </div>
+    <p id="sample-message" role="status" aria-live="polite"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Email</th><th>Password</th><th>Pets</th></tr></thead>
+        <tbody id="sample-logins"></tbody>
+      </table>
+    </div>
+  </section>
+
   <footer>
     PetAtlas: .NET MAUI · Node.js · Express · MySQL.
     Setup and deployment steps are in <code>server/README.md</code>.
@@ -280,6 +313,64 @@
         ? 'Opened as a file: start the server to see its status'
         : 'Server not reachable';
     }
+  })();
+
+  // Test data buttons: the section only appears when the server allows them
+  // (ENABLE_SAMPLE_DATA=true in .env, and this browser runs on the server computer)
+  (() => {
+    const section = document.getElementById('sample-data');
+    const message = document.getElementById('sample-message');
+    const buttons = [document.getElementById('create-sample'), document.getElementById('clear-sample')];
+
+    function show(data, text) {
+      message.className = '';
+      message.textContent = text ?? (data.users > 0
+        ? `Sample data present: ${data.users} users, ${data.pets} pets, ${data.events} events, ${data.documents} documents.`
+        : 'No sample data at the moment.');
+
+      const body = document.getElementById('sample-logins');
+      body.replaceChildren(...data.logins.map((login) => {
+        const row = document.createElement('tr');
+        for (const value of [login.email, login.password, login.pets]) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.append(cell);
+        }
+        return row;
+      }));
+    }
+
+    async function call(method) {
+      const response = await fetch('/api/dev/sample-data', { method, cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `The server answered ${response.status}`);
+      return data;
+    }
+
+    async function run(method, doneText) {
+      buttons.forEach((b) => (b.disabled = true));
+      message.className = '';
+      message.textContent = 'Working…';
+      try {
+        const data = await call(method);
+        show(data, doneText(data));
+      } catch (error) {
+        message.className = 'bad';
+        message.textContent = error.message;
+      } finally {
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    }
+
+    buttons[0].addEventListener('click', () =>
+      run('POST', (d) => `Created: ${d.users} users, ${d.pets} pets, ${d.events} events, ${d.documents} documents.`));
+
+    buttons[1].addEventListener('click', () => {
+      if (!confirm('Remove the 3 test accounts and everything they own?')) return;
+      run('DELETE', (d) => `Cleared: ${d.removedUsers} test users removed.`);
+    });
+
+    call('GET').then((data) => { section.hidden = false; show(data); }).catch(() => { /* not allowed here */ });
   })();
 </script>
 </body>

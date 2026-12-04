@@ -45,6 +45,20 @@ public partial class ProfilePage : ContentPage
 
     public string ServerText => AppConfig.ApiBaseUrl;
 
+    /// <summary>"Synced 14:32", "3 changes waiting", "Offline": shown in the Sync row.</summary>
+    public string SyncText
+    {
+        get
+        {
+            int waiting = SyncService.PendingCount;
+            if (waiting > 0)
+                return waiting == 1 ? "1 change waiting" : $"{waiting} changes waiting";
+            if (SyncService.IsOffline)
+                return "Offline";
+            return SyncService.LastSyncUtc is DateTime synced ? $"Synced {synced.ToLocalTime():d MMM, HH:mm}" : "Not synced yet";
+        }
+    }
+
     // ---------- Theme (call ApplySavedTheme from App.xaml.cs) ----------
 
     /// <summary>Applies the theme the user picked last time. Call this once at startup.</summary>
@@ -61,6 +75,8 @@ public partial class ProfilePage : ContentPage
     {
         base.OnAppearing();
         SyncService.DataChanged += OnDataChanged;
+        SyncService.StatusChanged += OnStatusChanged;
+        OnPropertyChanged(nameof(SyncText));
         LoadSettings();
         await LoadDataAsync();
     }
@@ -69,9 +85,23 @@ public partial class ProfilePage : ContentPage
     {
         base.OnDisappearing();
         SyncService.DataChanged -= OnDataChanged;
+        SyncService.StatusChanged -= OnStatusChanged;
     }
 
     async void OnDataChanged() => await LoadDataAsync();
+
+    void OnStatusChanged() => MainThread.BeginInvokeOnMainThread(() => OnPropertyChanged(nameof(SyncText)));
+
+    // The "Sync" row: sync right now and say how it went
+    async void OnSyncTapped(object? sender, TappedEventArgs e)
+    {
+        bool reached = await SyncService.SyncNowAsync(reason: "Sync now (Profile)");
+        if (!reached)
+            await DisplayAlertAsync("Couldn't sync",
+                $"The server at {AppConfig.ApiBaseUrl} can't be reached. Your changes are safe on this phone and are sent automatically once it can.",
+                "OK");
+        await LoadDataAsync();
+    }
 
     async void OnRefreshing(object? sender, EventArgs e)
     {
@@ -239,7 +269,7 @@ public partial class ProfilePage : ContentPage
         AppConfig.ApiBaseUrl = typed;   // empty = back to the default
         OnPropertyChanged(nameof(ServerText));
 
-        bool reached = await SyncService.SyncNowAsync();
+        bool reached = await SyncService.SyncNowAsync(reason: "server address changed");
         if (!reached)
             await DisplayAlertAsync("Still can't reach the server",
                 $"Nothing answers at {AppConfig.ApiBaseUrl}. Check that the server is running and that your phone and PC are on the same Wi-Fi.",
@@ -251,19 +281,33 @@ public partial class ProfilePage : ContentPage
 
     async void OnLogoutTapped(object? sender, TappedEventArgs e)
     {
-        int waiting = SyncService.PendingCount;
-        var message = waiting == 0
-            ? "Your data stays safe on the server. The offline copy on this phone is removed."
-            : $"{(waiting == 1 ? "1 change hasn't" : $"{waiting} changes haven't")} reached the server yet and will be lost. " +
-              "Connect to the internet and pull down to sync first to keep them.";
+        const string keep = "Log out";
+        const string remove = "Log out and remove data from this phone";
 
-        if (!await DisplayAlertAsync("Log out?", message, "Log out", "Cancel"))
+        // Try to send waiting changes first, so nothing is left behind if the server can be reached
+        if (SyncService.PendingCount > 0)
+            await SyncService.SyncNowAsync(reason: "before logging out");
+
+        int waiting = SyncService.PendingCount;
+        var title = waiting == 0
+            ? "Log out?"
+            : $"Log out? {(waiting == 1 ? "1 change hasn't" : $"{waiting} changes haven't")} synced yet.";
+
+        // "Log out" keeps the offline copy, so you can log in again later even without internet
+        // (waiting changes are sent then). The other choice leaves nothing of yours on the phone.
+        var choice = await DisplayActionSheetAsync(title, "Cancel", null, keep, remove);
+        if (choice != keep && choice != remove)
             return;
 
-        await SyncService.LogoutAsync();
+        if (choice == remove && waiting > 0 &&
+            !await DisplayAlertAsync("Remove unsynced changes?",
+                $"{(waiting == 1 ? "1 change" : $"{waiting} changes")} will be lost. Connect to the internet and pull down to sync first to keep them.",
+                "Remove", "Cancel"))
+            return;
+
+        await SyncService.LogoutAsync(removeData: choice == remove);
         App.ShowLogin();
     }
-
     // ---------- Helpers ----------
 
     async Task SaveSettingAsync(Task save)

@@ -25,6 +25,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.static(require('path').join(__dirname, '..', 'public')));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api', auth.router);         // POST /api/register, POST /api/login
+app.use('/api/dev', require('./routes/dev'));   // sample data buttons (only with ENABLE_SAMPLE_DATA=true)
 
 // ---------- Everything below needs "Authorization: Bearer <token>" ----------
 app.use('/api', auth.requireAuth);

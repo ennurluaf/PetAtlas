@@ -82,7 +82,7 @@ router.post('/login', async (req, res) => {
 });
 
 // ---------- Middleware for all other /api routes ----------
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const header = req.get('Authorization') || '';
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) {
@@ -93,10 +93,15 @@ function requireAuth(req, res, next) {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     req.userId = Number(payload.sub);
     if (!Number.isInteger(req.userId)) throw new Error('bad subject');
-    next();
   } catch {
-    next(httpError(401, 'Your login has expired. Log in again.'));
+    return next(httpError(401, 'Your login has expired. Log in again.'));
   }
+
+  // A valid token for an account that was deleted (e.g. "Clear sample data") must not work:
+  // without this check, saving would fail on the foreign key and look like a server error.
+  const [rows] = await pool.execute('SELECT 1 FROM users WHERE id = ?', [req.userId]);
+  if (rows.length === 0) return next(httpError(401, 'This account no longer exists. Log in again.'));
+  next();
 }
 
 module.exports = { router, requireAuth };
